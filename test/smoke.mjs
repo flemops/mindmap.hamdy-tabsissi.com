@@ -216,14 +216,19 @@ test('port déjà occupé : le démarrage échoue sans annoncer d\'écoute', asy
     }
   });
   let sortie = '';
+  let erreurs = '';
   second.stdout.on('data', (d) => (sortie += d));
-  second.stderr.on('data', (d) => (sortie += d));
-  const code = await Promise.race([
-    new Promise((r) => second.once('exit', r)),
-    new Promise((r) => setTimeout(() => r('timeout'), 10_000))
-  ]);
-  if (code === 'timeout') second.kill('SIGKILL');
-  assert.notEqual(code, 'timeout', `le second serveur ne s'est pas arrêté :\n${sortie}`);
-  assert.notEqual(code, 0, sortie);
+  second.stderr.on('data', (d) => (erreurs += d));
+  let garde;
+  const fin = new Promise((r) => second.once('close', (code, signal) => r({ code, signal })));
+  const delai = new Promise((r) => {
+    garde = setTimeout(() => r('timeout'), 10_000);
+  });
+  const resultat = await Promise.race([fin, delai]).finally(() => clearTimeout(garde));
+  if (resultat === 'timeout') second.kill('SIGKILL');
+  assert.notEqual(resultat, 'timeout', `le second serveur ne s'est pas arrêté :
+${sortie}${erreurs}`);
+  assert.equal(resultat.code, 1, `${sortie}${erreurs}`);
+  assert.match(erreurs, /EADDRINUSE/);
   assert.doesNotMatch(sortie, /listening/);
 });
