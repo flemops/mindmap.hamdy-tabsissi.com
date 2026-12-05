@@ -192,6 +192,13 @@ if (process.env.SITE_SYNC !== 'off') {
   setInterval(passage, INTERVALLE_MS).unref()
 }
 
-app.listen(PORT, '127.0.0.1', () => {
+// Express 5 transmet l erreur d ecoute (port occupe...) au callback : sans ce
+// garde, le serveur annoncerait une ecoute qui n'existe pas.
+app.listen(PORT, '127.0.0.1', (erreur) => {
+  if (erreur) {
+    // sortie apres l'ecriture : sur un pipe, exit() direct peut perdre le message
+    process.stderr.write(`mindmap: demarrage impossible sur 127.0.0.1:${PORT} (${erreur.code ?? erreur.message})\n`, () => process.exit(1))
+    return
+  }
   console.log(`mindmap listening on 127.0.0.1:${PORT}`)
 })
