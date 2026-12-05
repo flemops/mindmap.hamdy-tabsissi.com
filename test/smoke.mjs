@@ -229,6 +229,6 @@ test('port déjà occupé : le démarrage échoue sans annoncer d\'écoute', asy
   assert.notEqual(resultat, 'timeout', `le second serveur ne s'est pas arrêté :
 ${sortie}${erreurs}`);
   assert.equal(resultat.code, 1, `${sortie}${erreurs}`);
-  assert.match(erreurs, /EADDRINUSE/);
+  assert.match(erreurs, /mindmap: demarrage impossible .*EADDRINUSE/);
   assert.doesNotMatch(sortie, /listening/);
 });

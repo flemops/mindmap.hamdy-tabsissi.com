@@ -196,8 +196,10 @@ if (process.env.SITE_SYNC !== 'off') {
 // garde, le serveur annoncerait une ecoute qui n'existe pas.
 app.listen(PORT, '127.0.0.1', (erreur) => {
   if (erreur) {
-    console.error(`mindmap: demarrage impossible sur 127.0.0.1:${PORT} (${erreur.code ?? erreur.message})`)
-    process.exit(1)
+    // sortie apres l'ecriture : sur un pipe, exit() direct peut perdre le message
+    process.stderr.write(`mindmap: demarrage impossible sur 127.0.0.1:${PORT} (${erreur.code ?? erreur.message})
+`, () => process.exit(1))
+    return
   }
   console.log(`mindmap listening on 127.0.0.1:${PORT}`)
 })
