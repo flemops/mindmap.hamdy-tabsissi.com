@@ -202,3 +202,28 @@ test('écriture → lecture → suppression : le chemin DB réel fonctionne de b
   const apresSuppression = await fetch(url(`/api/notes/${note.id}`));
   assert.equal(apresSuppression.status, 404);
 });
+
+test('port déjà occupé : le démarrage échoue sans annoncer d\'écoute', async () => {
+  // Le serveur du `before` occupe déjà PORT : un second doit sortir en erreur.
+  const second = spawn(process.execPath, ['server.js'], {
+    cwd: RACINE,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      PORT: String(PORT),
+      MINDMAP_DB_PATH: path.join(travail, 'second.db'),
+      SITE_SYNC: 'off'
+    }
+  });
+  let sortie = '';
+  second.stdout.on('data', (d) => (sortie += d));
+  second.stderr.on('data', (d) => (sortie += d));
+  const code = await Promise.race([
+    new Promise((r) => second.once('exit', r)),
+    new Promise((r) => setTimeout(() => r('timeout'), 10_000))
+  ]);
+  if (code === 'timeout') second.kill('SIGKILL');
+  assert.notEqual(code, 'timeout', `le second serveur ne s'est pas arrêté :\n${sortie}`);
+  assert.notEqual(code, 0, sortie);
+  assert.doesNotMatch(sortie, /listening/);
+});
